@@ -25,7 +25,7 @@
 (function () {
   "use strict";
 
-  var ZAPIER_WEBHOOK_URL = "";
+  var ZAPIER_WEBHOOK_URL = "https://hooks.zapier.com/hooks/catch/27360833/C6QX91Uo5MBL90Bl7/";
 
   var STORAGE_KEY = "ateam_attribution";
 
@@ -100,12 +100,48 @@
     if (el && value) el.value = value;
   }
 
+  // Optional SMS consent (2026-12-03). Injected into every [data-lead-form] so
+  // the ~80 pages that carry the quick-quote form stay in sync from one file.
+  // The box is never pre-checked. When unchecked, no sms_consent field is sent
+  // and the Zapier workflow records "SMS consent: No".
+  var SMS_CONSENT_TEXT =
+    "Optional: Yes, text me about my quote and appointment from A Team Contracting at (937) 777-9093. " +
+    "Message and data rates may apply. Reply STOP to opt out. Consent is not required to get a quote.";
+
+  function addSmsConsent(form) {
+    if (form.querySelector('[name="sms_consent"]')) return;
+    var wrap = document.createElement("label");
+    wrap.className = "sms-consent";
+    wrap.setAttribute(
+      "style",
+      "display:flex;gap:.5rem;align-items:flex-start;margin:.75rem 0;font-size:.8rem;line-height:1.4;text-align:left;cursor:pointer"
+    );
+    var box = document.createElement("input");
+    box.type = "checkbox";
+    box.name = "sms_consent";
+    box.value = "yes";
+    box.defaultChecked = false;
+    box.checked = false;
+    box.setAttribute("style", "margin-top:.2rem;flex:0 0 auto");
+    var text = document.createElement("span");
+    text.textContent = SMS_CONSENT_TEXT;
+    wrap.appendChild(box);
+    wrap.appendChild(text);
+    var btn = form.querySelector("[data-submit]") || form.querySelector(".lp-submit") || form.querySelector('button[type="submit"]');
+    if (btn && btn.parentNode) {
+      btn.parentNode.insertBefore(wrap, btn);
+    } else {
+      form.appendChild(wrap);
+    }
+  }
+
   var forms = document.querySelectorAll("[data-lead-form]");
   if (!forms.length) return;
 
   var attr = readAttribution();
 
   Array.prototype.forEach.call(forms, function (form) {
+  addSmsConsent(form);
   UTM_KEYS.forEach(function (k) { setField(form, k, attr[k]); });
   setField(form, "click_id", attr.click_id);
   setField(form, "source", describeSource(attr));
@@ -138,6 +174,10 @@
       var existing = payload.get(key);
       payload.set(key, existing ? existing + ", " + value : value);
     });
+
+    // Tell the Zapier workflow which Netlify form this came from
+    // (quick-quote, estimate-request, ad-quote).
+    if (!payload.get("form_name")) payload.set("form_name", form.getAttribute("name") || "");
 
     if (!payload.get("services")) payload.set("services", "Not specified");
     if (!payload.get("photo_attached")) payload.set("photo_attached", "no");
