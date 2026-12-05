@@ -157,9 +157,9 @@ which step is visible and writes the answers into hidden fields; the final
 button is an ordinary submit, so the POST is plain multipart that Netlify
 Forms captures with the photo attached.
 
-This matters. The original tool did its only send inside
-`if (ZAPIER_WEBHOOK_URL) { ... }` with that constant left as `""`, so every
-customer saw a success screen and **no lead was ever sent anywhere**. There is
+This matters. An earlier version of the tool sent the lead only when a
+notification URL was set, and that URL was left blank, so every customer
+saw a success screen and **no lead was ever sent anywhere**. There is
 deliberately no code path here that can do that: if `estimator.js` fails to
 load entirely, the form degrades to a working contact form rather than a
 silent hole.
@@ -294,7 +294,10 @@ signal, not a problem.
 **Environment variables** live next door under Site configuration →
 Environment variables. `ANTHROPIC_API_KEY` is the photo note. Optional:
 `CANARY_WEBHOOK_URL` (commented placeholder only — set it in the dashboard if
-you want a ping on a canary hit). Nothing else on the site needs one.
+you want a ping on a canary hit). `WEBHOOK_URL` is read by
+`netlify/functions/lead-hook.mjs` to forward a copy of each lead; leave it
+unset until a new URL is pasted in the dashboard. Do not put that URL in
+the repo.
 
 ### Offline QR + canary routes
 
@@ -308,15 +311,16 @@ Past that it needs a paid forms plan — worth watching if the ads scale.
 
 #### Text alerts (optional)
 
-Email is slow when someone is comparing three contractors. To get a text
-instead, open `assets/lead-form.js` and paste a Zapier **Catch Hook** URL into
-`ZAPIER_WEBHOOK_URL` at the top, then add an SMS action in Zapier pointing at
-(937) 777-9093. Useful fields: `name`, `phone`, `city`, `services`,
-`timeline`, `source`.
+Email is slow when someone is comparing three contractors. The form posts a
+copy of the lead to `/.netlify/functions/lead-hook`. That function forwards
+the payload only when `WEBHOOK_URL` is set in the Netlify dashboard (Site
+configuration, Environment variables). Leave the variable unset until a new
+URL is pasted there. Do not put the URL in any file. Useful fields:
+`name`, `phone`, `city`, `services`, `timeline`, `source`.
 
-This is strictly additive. If the webhook is never configured, fails, or is
-blocked, the lead is still captured by Netlify — a notification failure must
-never cost a lead.
+This is strictly additive. If the variable is unset, the function fails, or
+the script is blocked, the lead is still captured by Netlify — a notification
+failure must never cost a lead.
 
 #### Conversion tracking
 

@@ -5,27 +5,20 @@
  * Two jobs:
  *   1. Capture ad attribution (utm_*, gclid, fbclid, ...) into the form's
  *      hidden fields, so every Netlify submission says which ad paid for it.
- *   2. Best-effort POST a copy of the lead to a Zapier Catch Hook, so Anthony
- *      gets a text within seconds instead of checking email.
+ *   2. Best-effort POST a copy of the lead to the same-origin Netlify
+ *      function at LEAD_HOOK_PATH. That function forwards to the WEBHOOK_URL
+ *      env var when it is set in the Netlify dashboard. The URL is never
+ *      committed. If the env var is unset, the function does nothing.
  *
  * Netlify Forms is the system of record. Everything in this file is additive:
- * if the script fails to load, is blocked, or the webhook is never configured,
+ * if the script fails to load, is blocked, or the function is not configured,
  * the form still submits normally and the lead is still captured. A lead must
  * never be lost to a notification failure.
- *
- * SETUP — text alerts (optional):
- *   1. In Zapier create a Zap with the "Webhooks by Zapier → Catch Hook"
- *      trigger and copy the URL it gives you.
- *   2. Paste it into ZAPIER_WEBHOOK_URL below and redeploy.
- *   3. Add an SMS action (Twilio, ClickSend, or Zapier's own SMS) sending to
- *      (937) 777-9093. Useful fields: name, phone, city, services, timeline,
- *      source.
- * Leaving it blank is fine and fully supported — see README.
  */
 (function () {
   "use strict";
 
-  var ZAPIER_WEBHOOK_URL = "https://hooks.zapier.com/hooks/catch/27360833/C6QX91Uo5MBL90Bl7/";
+  var LEAD_HOOK_PATH = "/.netlify/functions/lead-hook";
 
   var STORAGE_KEY = "ateam_attribution";
 
@@ -157,8 +150,6 @@
       btn.textContent = "Sending…";
     }
 
-    if (!ZAPIER_WEBHOOK_URL) return;
-
     var data = new FormData(form);
     var payload = new URLSearchParams();
 
@@ -175,7 +166,7 @@
       payload.set(key, existing ? existing + ", " + value : value);
     });
 
-    // Tell the Zapier workflow which Netlify form this came from
+    // Tell the lead workflow which Netlify form this came from
     // (quick-quote, estimate-request, ad-quote).
     if (!payload.get("form_name")) payload.set("form_name", form.getAttribute("name") || "");
 
@@ -183,13 +174,11 @@
     if (!payload.get("photo_attached")) payload.set("photo_attached", "no");
     payload.set("submitted_at", new Date().toISOString());
 
-    // Form-encoded + no-cors keeps this a "simple" request: no preflight and
-    // no CORS failure. keepalive lets it complete after Netlify navigates away
-    // to the thank-you page.
+    // Same-origin POST to the Netlify function. keepalive lets it finish after
+    // the page navigates to the thank-you page.
     try {
-      fetch(ZAPIER_WEBHOOK_URL, {
+      fetch(LEAD_HOOK_PATH, {
         method: "POST",
-        mode: "no-cors",
         keepalive: true,
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: payload.toString(),
