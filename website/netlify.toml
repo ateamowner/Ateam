@@ -13,6 +13,7 @@
 #   netlify/functions/photo-note.mjs  — photo note on /estimate/
 #   netlify/functions/qr.mjs          — /qr/:slug log + 302
 #   netlify/functions/canary.mjs      — /c/:token log + 302
+#   netlify/functions/lead-hook.mjs   — forwards a lead copy if WEBHOOK_URL is set
 # photo-note needs ANTHROPIC_API_KEY in the Netlify dashboard; without it the
 # function returns { unavailable: true } and the page just doesn't show the
 # card. See website/README.md.
@@ -21,6 +22,8 @@
 # hit the canary function POSTs JSON {token, label, time, ua, ip, referer}.
 # There is no default URL and no secret is committed.
 # CANARY_WEBHOOK_URL=
+# WEBHOOK_URL is read by lead-hook.mjs (lead copy from the site forms).
+# Set it in the Netlify dashboard only. Leave it unset until a new URL is pasted.
 # [build.environment]
 #   CANARY_WEBHOOK_URL = ""
 [functions]
