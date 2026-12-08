@@ -129,3 +129,16 @@ http://www.ateamcontractings.com/*              https://ateamcontractings.com/:s
 # The colon is mid-segment, so it is literal, not a placeholder.
 /sms:+19377779093                            /                              301
 /*/sms:+19377779093                          /:splat/                       301
+
+# Meta crawler 404s (meta-webindexer / Meta-ExternalAgent, 2026-11-22 onward):
+# /null, /estimate/null, /piqua-ohio/null, /pressure-washing-prices/null.
+# Checked 2026-12-08: no page, script or stylesheet on the site contains or
+# sets a "null" URL, and headless Chrome fired no /null request on /,
+# /piqua-ohio/ or /estimate/?service=...&city=... . Every hit is from a Meta
+# crawler with the parent page as referrer, the same pattern other sites
+# report for Meta's headless crawler. These 301s send the bad paths back to
+# the parent page, same pattern as the sms rules above.
+# Root rule is first so an empty splat cannot send /null to //.
+/null                                        /                              301
+/estimate/null                               /estimate/                     301
+/*/null                                      /:splat/                       301
