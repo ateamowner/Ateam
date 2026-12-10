@@ -24,6 +24,9 @@
  * 2026-11-16: text_tap on any sms: link. tel: stays phone_tap (already live);
  * a second call_tap event was not added, so existing GA reports stay intact.
  *
+ * 2026-12-09: stripe_click added. Marking generate_lead, phone_tap and
+ * stripe_click as key events is a GA4 admin setting, not code.
+ *
  * The ads landing form (ad-quote on /free-quote/) is intentionally not
  * converted here. Pageviews on that URL still count.
  */
@@ -152,6 +155,8 @@
   //   phone_tap  - any tel: link       (params: link_location, page_path)
   //   text_tap   - any sms: link       (params: link_location, page_path)
   //   email_tap  - any mailto: link    (params: link_location, page_path)
+  //   stripe_click - links to buy/checkout/pay.stripe.com
+  //                (params: link_url, link_text, link_location, page_path)
   //   cta_click  - links to /estimate/, /free-quote/ or /contact/
   //                (params: cta_target, link_text, link_location, page_path)
   // Beacon transport so the hit survives the dialer / navigation. The
@@ -200,6 +205,12 @@
       }
       if (lower.indexOf("mailto:") === 0) {
         gtag("event", "email_tap", base);
+        return;
+      }
+      if (/^https?:\/\/(buy|checkout|pay)\.stripe\.com\//i.test(href)) {
+        base.link_url = href.split("?")[0].slice(0, 100);
+        base.link_text = (a.textContent || "").replace(/\s+/g, " ").trim().slice(0, 100);
+        gtag("event", "stripe_click", base);
         return;
       }
       var path = normPath(href);
