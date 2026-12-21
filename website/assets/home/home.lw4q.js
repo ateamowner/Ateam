@@ -198,7 +198,7 @@ function drawStrip(k){
 var peek=$('.svc__peek'),peekImg=peek&&$('img',peek);
 if(peek&&window.matchMedia('(hover:hover)').matches){
   window.addEventListener('mousemove',function(e){peek.style.left=e.clientX+'px';peek.style.top=e.clientY+'px'},{passive:true});
-  svcRows.forEach(function(r){r.addEventListener('mouseenter',function(){peekImg.src=r.dataset.img;peek.classList.add('show')});r.addEventListener('mouseleave',function(){peek.classList.remove('show')})});
+  svcRows.forEach(function(r){r.addEventListener('mouseenter',function(){if(!r.dataset.img){peek.classList.remove('show');return}peekImg.src=r.dataset.img;peek.classList.add('show')});r.addEventListener('mouseleave',function(){peek.classList.remove('show')})});
 }
 
 /* ---------- main loop ---------- */
